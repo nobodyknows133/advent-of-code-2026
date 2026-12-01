@@ -18,7 +18,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     }
 
     let mut arr:Vec<(i32, i32)> = mp.iter().map(|(key, value)| (*value, *key)).collect();
-    arr.sort_by_key(|t| -1*t.0);
+    arr.sort_by_key(|t| t.0);
 
 
     println!("a: {:?}", arr[0].1);
