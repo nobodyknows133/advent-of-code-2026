@@ -1,33 +1,42 @@
-use std::collections::HashMap;
-use std::error::Error;
-use std::fs::File;
-use std::io::{BufRead, BufReader};
+use std::fs;
+use std::io;
 
-fn main() -> Result<(), Box<dyn Error>> {
-    let file = File::open("/Users/chhayankkumar/Desktop/advent-of-code-2026/src/numbers.txt")?;
-    let reader = BufReader::new(file);
-    let mut mp:HashMap<i32,i32 > = HashMap::new();
-    for line in reader.lines() {
-        let line = line?;
-        // Skip empty lines if needed
-        if line.trim().is_empty() {
-            continue;
+fn travel_distance(contents: &str) -> Option<i64> {
+    let pattern = "roygbv";
+    let pattern_chars: Vec<char> = pattern.chars().collect();
+    let mut curr = 0;
+    let mut res = 0_i64;
+
+    for c in contents.chars() {
+        for i in 1..=6 {
+            let next = (curr + i) % pattern_chars.len();
+            if c == pattern_chars[next] {
+                curr = next;
+                res += i as i64;
+                break;
+            }
         }
-        let num: i32 = line.trim().parse()?;
-        *mp.entry(num).or_insert(0) += 1;
     }
 
-    let mut arr:Vec<(i32, i32)> = mp.iter().map(|(key, value)| (*value, *key)).collect();
-    arr.sort_by_key(|t| t.0);
+    Some(res)
+}
 
-
-    println!("a: {:?}", arr[0].1);
-    println!("b: {:?}", arr[1].1);
-    println!("c: {:?}", arr[2].1);
-    let a = arr[0].1;
-    let b = arr[1].1;
-    let c = arr[2].1;
-    println!("c: {:?}", a*b*c);
-
+fn main() -> io::Result<()> {
+    let contents =
+        fs::read_to_string("/Users/chhayankkumar/Desktop/advent-of-code-2026/src/path.txt")?;
+    println!("{}", travel_distance(&contents).unwrap_or(0));
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::travel_distance;
+
+    #[test]
+    fn solves_examples() {
+        assert_eq!(travel_distance("obbvb"), Some(16));
+        assert_eq!(travel_distance("roygbv"), Some(11));
+        assert_eq!(travel_distance("vbgyor"), Some(30));
+        assert_eq!(travel_distance("vvvvvv"), Some(35));
+    }
 }
