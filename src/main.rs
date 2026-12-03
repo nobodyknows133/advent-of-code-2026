@@ -1,73 +1,49 @@
 use std::fs;
 use std::io;
 
-fn travel_distance(contents: &str) -> Option<i64> {
-    let pattern_chars: Vec<char> = "roygbv".chars().collect();
-    let mut res = 0_i64;
-    let mut curr = 0;
+fn find_num_of_squares(grid: Vec<Vec<char>>) -> usize {
+    let rows = grid.len();
+    let Some(first_row) = grid.first() else {
+        return 0;
+    };
+    let cols = first_row.len();
+    if cols == 0 {
+        return 0;
+    }
 
-    for c in contents.chars() {
-        for i in 1..=6 {
-            let next = (curr + i) % 6;
-            if c == pattern_chars[next] {
-                curr = next;
-                res += i as i64;
-                break;
+    let mut count = 0;
+    for row in 0..rows {
+        for col in 0..cols {
+            if grid[row][col] != '#' {
+                continue;
+            }
+
+            let max_side = (rows - 1 - row).min(cols - 1 - col);
+            for side in 1..=max_side {
+                let max_offset = (rows - 1 - row - side).min(col);
+                for offset in 0..=max_offset {
+                    if grid[row + offset][col + side] == '#'
+                        && grid[row + side][col - offset] == '#'
+                        && grid[row + side + offset][col + side - offset] == '#'
+                    {
+                        count += 1;
+                    }
+                }
             }
         }
     }
-
-    Some(res)
+    count
 }
-
-fn rearranged_travel_distance(contents: &str) -> Option<i64> {
-    let pattern_chars: Vec<char> = "roygbv".chars().collect();
-    let mut counts = [0_i64; 6];
-
-    for c in contents.chars() {
-        if let Some(index) = pattern_chars.iter().position(|&color| color == c) {
-            counts[index] += 1;
-        }
-    }
-
-    let mut curr = 0;
-    let mut res = 0_i64;
-
-    loop {
-        let mut chosen = None;
-
-        for i in (1..=6).rev() {
-            let next = (curr + i) % 6;
-            if counts[next] > 0 {
-                chosen = Some((i, next));
-                break;
-            }
-        }
-
-        let Some((distance, next)) = chosen else {
-            break;
-        };
-
-        counts[next] -= 1;
-        curr = next;
-        res += distance as i64;
-    }
-
-    Some(res)
-}
-
 fn main() -> io::Result<()> {
     let contents =
-        fs::read_to_string("/Users/chhayankkumar/Desktop/advent-of-code-2026/src/path.txt")?;
-    println!(
-        "Part 1: {}",
-        travel_distance(&contents).unwrap_or(0)
-    );
-    println!(
-        "Part 2: {}",
-        rearranged_travel_distance(&contents).unwrap_or(0)
-    );
+        fs::read_to_string("/Users/chhayankkumar/Desktop/advent-of-code-2026/src/graph.txt")?;
+    let grid: Vec<Vec<char>> = contents
+        .lines()
+        .map(|line| line.trim_end_matches('\r').chars().collect())
+        .collect();
+
+    println!("File contents:\n{:?}", grid);
+    let res = find_num_of_squares(grid);
+    println!("Number of squares: {}", res);
     Ok(())
 }
-
-
