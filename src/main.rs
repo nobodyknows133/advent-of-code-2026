@@ -1,49 +1,71 @@
 use std::fs;
 use std::io;
 
-fn find_num_of_squares(grid: Vec<Vec<char>>) -> usize {
-    let rows = grid.len();
-    let Some(first_row) = grid.first() else {
-        return 0;
-    };
-    let cols = first_row.len();
-    if cols == 0 {
-        return 0;
-    }
+fn minimum_instructions(barcode: &[char]) -> usize {
+    (1..=barcode.len())
+        .find(|&length| {
+            let mut instructions = vec![None; length];
 
-    let mut count = 0;
-    for row in 0..rows {
-        for col in 0..cols {
-            if grid[row][col] != '#' {
-                continue;
-            }
+            barcode.iter().enumerate().all(|(index, &color)| {
+                if color == '?' {
+                    return true;
+                }
 
-            let max_side = (rows - 1 - row).min(cols - 1 - col);
-            for side in 1..=max_side {
-                let max_offset = (rows - 1 - row - side).min(col);
-                for offset in 0..=max_offset {
-                    if grid[row + offset][col + side] == '#'
-                        && grid[row + side][col - offset] == '#'
-                        && grid[row + side + offset][col + side - offset] == '#'
-                    {
-                        count += 1;
+                let instruction = &mut instructions[index % length];
+                match instruction {
+                    Some(existing) => *existing == color,
+                    None => {
+                        *instruction = Some(color);
+                        true
                     }
                 }
-            }
-        }
-    }
-    count
+            })
+        })
+        .unwrap_or(1)
 }
+
 fn main() -> io::Result<()> {
     let contents =
-        fs::read_to_string("/Users/chhayankkumar/Desktop/advent-of-code-2026/src/graph.txt")?;
-    let grid: Vec<Vec<char>> = contents
-        .lines()
-        .map(|line| line.trim_end_matches('\r').chars().collect())
+        fs::read_to_string("/Users/chhayankkumar/Desktop/advent-of-code-2026/src/day04.txt")?;
+    let barcode: Vec<char> = contents
+        .chars()
+        .filter(|&character| character != '\r' && character != '\n')
         .collect();
 
-    println!("File contents:\n{:?}", grid);
-    let res = find_num_of_squares(grid);
-    println!("Number of squares: {}", res);
+    println!("{}", minimum_instructions(&barcode));
+
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::minimum_instructions;
+
+    #[test]
+    fn finds_minimum_instructions() {
+        let cases = [
+            ("rgbrgbrgbr", 3),
+            ("?rv", 2),
+            ("o??v???y", 5),
+            ("??bg?v??", 4),
+            ("??b?????", 1),
+            ("???", 1),
+        ];
+
+        for (barcode, expected) in cases {
+            let barcode: Vec<char> = barcode.chars().collect();
+            assert_eq!(minimum_instructions(&barcode), expected);
+        }
+    }
+
+    #[test]
+    fn finds_minimum_instructions_for_concatenated_document() {
+        let document = "rro??\n?g\n?g???\n??r?????\n??g?\n??\nyy?v?o\n???v\nb?g??\n?y??v?or\n????r?o\n??\n?????\n?r??v?r";
+        let barcode: Vec<char> = document
+            .chars()
+            .filter(|&character| character != '\r' && character != '\n')
+            .collect();
+
+        assert_eq!(minimum_instructions(&barcode), 16);
+    }
 }
